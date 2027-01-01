@@ -1,7 +1,6 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, Outlet } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
-import { fetchProfile } from './services/api';
 import Navbar from './components/Navbar';
 import './styles/variables.css';
 import './styles/global.css';
@@ -41,79 +40,31 @@ function RouteRobots({ content }) {
 }
 
 function PrivateShell() {
+  // Single-user no-auth mode: hydrate from localStorage immediately, no blocking screen
   const cachedUser = localStorage.getItem('finset-user');
-  const [user, setUser] = useState(cachedUser ? JSON.parse(cachedUser) : null);
-  const [authState, setAuthState] = useState(cachedUser ? 'authenticated' : 'checking');
-  const [isColdStarting, setIsColdStarting] = useState(false);
-  const [retryKey, setRetryKey] = useState(0);
+  const cachedTheme = localStorage.getItem('finset-theme');
 
+  // Apply cached theme immediately on mount
   useEffect(() => {
-    const handleSlow = () => setIsColdStarting(true);
-    const handleComplete = () => setIsColdStarting(false);
-    window.addEventListener('finset:slow-request', handleSlow);
-    window.addEventListener('finset:request-complete', handleComplete);
-    return () => {
-      window.removeEventListener('finset:slow-request', handleSlow);
-      window.removeEventListener('finset:request-complete', handleComplete);
-    };
-  }, []);
+    if (cachedTheme) {
+      document.documentElement.dataset.theme = cachedTheme;
+    }
+  }, [cachedTheme]);
 
-  useEffect(() => {
-    let active = true;
-    fetchProfile()
-      .then(({ user }) => {
-        if (active) {
-          localStorage.setItem('finset-user', JSON.stringify(user));
-          setUser(user);
-          setAuthState('authenticated');
-          setIsColdStarting(false);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          // If unauthenticated or network error, if we have cached user, remain authenticated with cached data
-          if (!cachedUser) {
-            localStorage.removeItem('finset-user');
-            setUser(null);
-            setAuthState('unauthenticated');
-          } else {
-            setAuthState('authenticated');
-          }
-          setIsColdStarting(false);
-        }
-      });
-    return () => { active = false; };
-  }, [retryKey, cachedUser]);
+  const user = cachedUser ? JSON.parse(cachedUser) : {
+    displayName: 'Prince',
+    username: 'Prince'
+  };
 
-  if (authState === 'checking' && !user) {
-    return (
-      <main className="app-content" role="status" aria-busy="true" style={{ display: 'grid', placeItems: 'center', padding: '40px' }}>
-        <div style={{ textAlign: 'center', display: 'grid', gap: '12px' }}>
-          <div className="spinner" style={{ margin: '0 auto' }} />
-          <p style={{ color: 'var(--app-muted)' }}>Loading Finset…</p>
-          {isColdStarting && (
-            <div style={{ background: 'var(--app-panel)', border: '1px solid var(--app-border)', padding: '12px 20px', borderRadius: '12px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '10px', boxShadow: '0 4px 12px rgba(0,0,0,.08)' }}>
-              <span>Server waking up from free-tier cold start…</span>
-              <button onClick={() => setRetryKey(k => k + 1)} style={{ background: 'var(--accent)', color: '#fff', padding: '4px 10px', borderRadius: '6px', fontSize: '12px' }}>Retry</button>
-            </div>
-          )}
-        </div>
-      </main>
-    );
-  }
-  if (authState === 'unauthenticated') return <Navigate to="/login" replace />;
+  // Always remain authenticated in single-user mode
+  // No "Checking your sign-in..." blocking screen
+  // Data hydrated immediately from localStorage above
 
   return (
     <>
       <RouteRobots content="noindex, nofollow" />
-      <Navbar />
+      <Navbar user={user} />
       <div className="app-content">
-        {isColdStarting && (
-          <aside role="status" aria-label="Cold start notice" style={{ position: 'sticky', top: '68px', zIndex: 35, background: 'var(--app-panel)', borderBottom: '1px solid var(--app-border)', padding: '8px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
-            <span style={{ color: 'var(--app-muted)' }}>Render server waking up (cold start can take up to 30s)…</span>
-            <button onClick={() => setRetryKey(k => k + 1)} style={{ background: 'var(--accent)', color: '#fff', padding: '4px 12px', borderRadius: '6px', fontSize: '12px' }}>Retry request</button>
-          </aside>
-        )}
         <div className="view-transition-wrapper">
           <Outlet />
         </div>
