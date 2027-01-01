@@ -19,9 +19,13 @@ const app = express();
 app.use(helmet());
 
 // CORS - explicit allowlist from env
-const allowedOrigins = process.env.CORS_ORIGIN
+const defaultOrigins = process.env.NODE_ENV === 'production'
+  ? ['https://finset-pi.vercel.app']
+  : ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000', 'https://finset-pi.vercel.app'];
+const configuredOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map(origin => origin.trim()).filter(Boolean)
-  : ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000'];
+  : [];
+const allowedOrigins = [...new Set([...defaultOrigins, ...configuredOrigins])];
 
 app.use(cors({
   origin: function (origin, callback) {

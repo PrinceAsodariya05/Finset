@@ -1,11 +1,13 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
 import './styles/variables.css';
 import './styles/global.css';
 
 const Overview = lazy(() => import('./pages/Overview/Overview'));
+const Login = lazy(() => import('./pages/Login/Login'));
+const Signup = lazy(() => import('./pages/Signup/Signup'));
 const Transactions = lazy(() => import('./pages/Transactions/Transactions'));
 const Analytics = lazy(() => import('./pages/Analytics/Analytics'));
 const Import = lazy(() => import('./pages/Import/Import'));
@@ -53,16 +55,9 @@ function App() {
       <Router>
         <Suspense fallback={<div role="status" aria-busy="true">Loading Finset...</div>}>
           <Routes>
-            <Route
-              path="/"
-              element={
-                <>
-                  <RouteRobots content="index, follow" />
-                  <Navbar />
-                  <div className="app-content"><Overview /></div>
-                </>
-              }
-            />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/" element={<Navigate to="/overview" replace />} />
             <Route path="/overview" element={<PrivateShell><Overview /></PrivateShell>} />
             <Route path="/transactions" element={<PrivateShell><Transactions /></PrivateShell>} />
             <Route path="/analytics" element={<PrivateShell><Analytics /></PrivateShell>} />
