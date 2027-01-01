@@ -5,9 +5,10 @@
   width: 224px;
   display: flex;
   flex-direction: column;
-  padding: 20px 12px 14px;
+  padding: 22px 12px 16px;
   border-right: 1px solid var(--app-border);
   background: var(--app-sidebar);
+  box-shadow: 8px 0 32px rgba(26, 43, 34, .025);
 }
 
 .brand {
@@ -17,7 +18,7 @@
   padding: 0 10px;
   color: var(--app-text);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -.025em;
 }
 
@@ -26,17 +27,18 @@
 }
 
 .brandIcon {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--app-border);
-  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 11px;
+  background: var(--accent-light);
   color: var(--accent);
 }
 
 .menuLabel {
-  margin: 36px 10px 10px;
+  margin: 34px 10px 12px;
   color: var(--app-muted);
   font-size: 10px;
   font-weight: 500;
@@ -50,13 +52,13 @@
 }
 
 .navLink {
-  min-height: 38px;
+  min-height: 42px;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   color: var(--app-muted);
   font-size: var(--type-xs);
   font-weight: 500;
@@ -69,14 +71,12 @@
 }
 
 .active {
-  border-color: var(--app-border);
-  background: var(--bg-tertiary);
+  border-color: color-mix(in srgb, var(--accent) 14%, var(--app-border));
+  background: var(--accent-light);
   color: var(--accent);
 }
 
 .sidebarBottom {
-  display: grid;
-  gap: 10px;
   margin-top: auto;
 }
 
@@ -85,7 +85,7 @@
   align-items: center;
   gap: 9px;
   min-width: 0;
-  padding: 12px 8px;
+  padding: 14px 8px 4px;
   border-top: 1px solid var(--app-border);
 }
 
@@ -127,49 +127,32 @@
   font-size: 10px;
 }
 
-.sidebarLogout {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 10px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--app-muted);
-  font-size: var(--type-xs);
-  text-align: left;
-}
-
-.sidebarLogout:hover {
-  color: var(--app-text);
-  background: var(--bg-tertiary);
-}
-
 .topbar {
   position: fixed;
   top: 0;
   right: 0;
   left: 224px;
   z-index: 40;
-  height: 62px;
+  height: 68px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 0 24px;
+  padding: 0 28px;
   border-bottom: 1px solid var(--app-border);
   background: var(--app-sidebar);
+  box-shadow: 0 6px 24px rgba(26, 43, 34, .025);
 }
 
 .search {
   width: min(390px, 50%);
-  height: 36px;
+  height: 40px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 10px;
   border: 1px solid var(--app-border);
-  border-radius: var(--radius-md);
+  border-radius: 11px;
   background: var(--app-input);
   color: var(--app-muted);
 }
@@ -192,6 +175,23 @@
   color: var(--text-tertiary);
 }
 
+.dateTime {
+  display: grid;
+  gap: 1px;
+  margin: 0 auto 0 22px;
+  color: var(--app-muted);
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.dateTime strong {
+  color: var(--app-text);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .topActions {
   display: flex;
   align-items: center;
@@ -200,13 +200,13 @@
 
 .monthPicker,
 .iconButton {
-  height: 36px;
+  height: 40px;
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 0 9px;
   border: 1px solid var(--app-border);
-  border-radius: var(--radius-md);
+  border-radius: 11px;
   background: var(--app-input);
   color: var(--app-muted);
 }
@@ -224,7 +224,7 @@
 }
 
 .iconButton {
-  width: 36px;
+  width: 40px;
   justify-content: center;
   padding: 0;
   color: var(--app-text);
@@ -235,11 +235,129 @@
   border-color: var(--accent);
 }
 
+.profileWrap {
+  position: relative;
+}
+
+.profileButton {
+  min-width: 46px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--app-muted);
+}
+
+.profileButton:hover,
+.profileButton[aria-expanded="true"] {
+  border-color: var(--app-border);
+  background: var(--bg-tertiary);
+}
+
+.topAvatar,
+.menuAvatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .topAvatar {
   width: 32px;
   height: 32px;
-  padding: 0;
   font-size: var(--type-xs);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.profileMenu {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 80;
+  width: 248px;
+  padding: 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-panel);
+  box-shadow: 0 18px 50px rgba(14, 30, 21, .16);
+}
+
+.profileMenuHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.menuAvatar {
+  width: 36px;
+  height: 36px;
+}
+
+.profileMenuHeader div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.profileMenuHeader strong,
+.profileMenuHeader small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profileMenuHeader strong {
+  color: var(--app-text);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+.profileMenuHeader small {
+  color: var(--app-muted);
+  font-size: 10px;
+}
+
+.menuItem {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--app-text);
+  font-size: var(--type-xs);
+  text-align: left;
+}
+
+.menuItem:hover {
+  background: var(--bg-tertiary);
+  text-decoration: none;
+}
+
+.menuSignOut {
+  color: var(--danger);
+}
+
+.menuSignOut:hover {
+  background: var(--danger-light);
 }
 
 .mobileNav {
@@ -253,12 +371,12 @@
 
   .topbar {
     left: 0;
-    height: 56px;
-    padding: 0 12px;
+    height: 60px;
+    padding: 0 16px;
   }
 
   .search {
-    width: 46%;
+    width: min(390px, 42%);
   }
 
   .search input {
@@ -269,18 +387,19 @@
     position: fixed;
     inset: auto 0 0;
     z-index: 60;
-    height: calc(58px + env(safe-area-inset-bottom));
+    height: calc(66px + env(safe-area-inset-bottom));
     display: flex;
     align-items: flex-start;
     justify-content: space-around;
-    padding: 4px 4px env(safe-area-inset-bottom);
+    padding: 6px 6px env(safe-area-inset-bottom);
     border-top: 1px solid var(--app-border);
-    background: var(--app-sidebar);
+    background: color-mix(in srgb, var(--app-sidebar) 94%, transparent);
+    backdrop-filter: blur(18px);
   }
 
   .mobileLink {
-    min-width: 48px;
-    height: 48px;
+    min-width: 54px;
+    height: 50px;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -304,11 +423,22 @@
 @media (max-width: 480px) {
   .topbar {
     gap: 8px;
+    padding: 0 10px;
   }
 
   .search {
     width: auto;
     flex: 1;
+  }
+
+  .dateTime {
+    flex: 0 0 auto;
+    margin-left: 2px;
+    font-size: 9px;
+  }
+
+  .dateTime strong {
+    font-size: 10px;
   }
 
   .monthPicker {
@@ -318,12 +448,23 @@
   .topActions {
     gap: 6px;
   }
+
+  .profileMenu {
+    right: -2px;
+  }
+}
+
+@media (max-width: 360px) {
+  .dateTime {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .navLink,
   .mobileLink,
-  .sidebarLogout {
+  .menuItem,
+  .chevronOpen {
     transition: none;
   }
 }

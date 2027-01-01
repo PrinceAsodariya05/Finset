@@ -24,13 +24,21 @@ const api = async (endpoint, options = {}) => {
 };
 
 const selectedMonth = () => localStorage.getItem('finset-month') || new Date().toISOString().slice(0, 7);
-export const fetchSafeToSpend = () => api(`/transactions/safe-to-spend?month=${selectedMonth()}`);
-export const fetchMonthComparison = () => api(`/transactions/compare-month?month=${selectedMonth()}`);
+export const fetchSafeToSpend = (month = selectedMonth()) => api(`/transactions/safe-to-spend?month=${month}`);
+export const fetchMonthComparison = (month = selectedMonth()) => api(`/transactions/compare-month?month=${month}`);
 export const fetchTransactions = (params = {}) => {
   const queryString = new URLSearchParams({ ...params, month: params.month || selectedMonth() }).toString();
   return api(`/transactions?${queryString}`);
 };
-export const fetchProfile = () => api('/auth/me');
+let profileRequest;
+export const fetchProfile = () => {
+  if (!profileRequest) {
+    profileRequest = api('/auth/me').finally(() => {
+      profileRequest = undefined;
+    });
+  }
+  return profileRequest;
+};
 export const updateProfile = (data) => api('/auth/profile', {
   method: 'PATCH',
   body: JSON.stringify(data)

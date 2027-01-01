@@ -1,34 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Save, SunMoon, UserRound, WalletCards } from 'lucide-react';
-import { fetchProfile, updateProfile } from '../../services/api';
+import { updateProfile } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import styles from './Settings.module.css';
 
 const Settings = () => {
-  const [form, setForm] = useState({
-    displayName: '',
-    monthlySalary: '',
-    monthlyFixedBills: '',
-    monthlySavingsTarget: '',
-    startingBalance: ''
+  const [form, setForm] = useState(() => {
+    let user = {};
+    try { user = JSON.parse(localStorage.getItem('finset-user') || '{}'); } catch { user = {}; }
+    return {
+      displayName: user.displayName || '',
+      monthlySalary: user.monthlySalary || 0,
+      monthlyFixedBills: user.monthlyFixedBills || 0,
+      monthlySavingsTarget: user.monthlySavingsTarget || 0,
+      startingBalance: user.startingBalance || 0
+    };
   });
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [theme, setTheme] = useState(localStorage.getItem('finset-theme') || 'light');
   const { showToast } = useToast();
-
-  useEffect(() => {
-    fetchProfile()
-      .then(({ user }) => setForm({
-        displayName: user.displayName || '',
-        monthlySalary: user.monthlySalary || 0,
-        monthlyFixedBills: user.monthlyFixedBills || 0,
-        monthlySavingsTarget: user.monthlySavingsTarget || 0,
-        startingBalance: user.startingBalance || 0
-      }))
-      .catch(() => showToast('Could not load your settings.', 'error'))
-      .finally(() => setLoading(false));
-  }, [showToast]);
 
   const change = (field) => (event) => setForm(current => ({ ...current, [field]: event.target.value }));
   const toggleTheme = () => {
@@ -36,6 +26,7 @@ const Settings = () => {
     setTheme(next);
     localStorage.setItem('finset-theme', next);
     document.documentElement.dataset.theme = next;
+    window.dispatchEvent(new Event('finset:theme-change'));
   };
 
   const save = async (event) => {
@@ -50,6 +41,7 @@ const Settings = () => {
         startingBalance: Number(form.startingBalance || 0)
       });
       localStorage.setItem('finset-user', JSON.stringify(user));
+      window.dispatchEvent(new Event('finset:profile-updated'));
       showToast('Your settings are saved.', 'success');
     } catch (error) {
       showToast(error.message || 'Could not save your settings.', 'error');
@@ -57,8 +49,6 @@ const Settings = () => {
       setSaving(false);
     }
   };
-
-  if (loading) return <main className={styles.page}><div className={styles.skeleton} /></main>;
 
   return (
     <main className={styles.page}>

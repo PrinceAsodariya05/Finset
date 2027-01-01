@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, Outlet } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { fetchProfile } from './services/api';
 import Navbar from './components/Navbar';
@@ -40,7 +40,7 @@ function RouteRobots({ content }) {
   return null;
 }
 
-function PrivateShell({ children }) {
+function PrivateShell() {
   const [authState, setAuthState] = useState('checking');
   const [authError, setAuthError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -82,7 +82,7 @@ function PrivateShell({ children }) {
     <>
       <RouteRobots content="noindex, nofollow" />
       <Navbar />
-      <div className="app-content">{children}</div>
+      <div className="app-content"><Outlet /></div>
     </>
   );
 }
@@ -95,12 +95,14 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
-            <Route path="/" element={<Navigate to="/overview" replace />} />
-            <Route path="/overview" element={<PrivateShell><Overview /></PrivateShell>} />
-            <Route path="/transactions" element={<PrivateShell><Transactions /></PrivateShell>} />
-            <Route path="/analytics" element={<PrivateShell><Analytics /></PrivateShell>} />
-            <Route path="/import" element={<PrivateShell><Import /></PrivateShell>} />
-            <Route path="/settings" element={<PrivateShell><Settings /></PrivateShell>} />
+            <Route element={<PrivateShell />}>
+              <Route path="/" element={<Navigate to="/overview" replace />} />
+              <Route path="/overview" element={<Overview />} />
+              <Route path="/transactions" element={<Transactions />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/import" element={<Import />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
 
             <Route
               path="*"

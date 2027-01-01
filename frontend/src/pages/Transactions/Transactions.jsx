@@ -3,10 +3,13 @@ import { Plus, Search, Pencil, Trash2, Check, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { deleteTransaction, fetchTransactions, restoreTransaction, updateTransaction } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useSelectedMonth } from '../../hooks/useSelectedMonth';
+import { expenseCategories, incomeCategories } from '../../constants/transactionCategories';
 import AddTransactionModal from '../../components/AddTransactionModal';
 import styles from './Transactions.module.css';
 
 const money = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const categories = [...new Set([...expenseCategories, ...incomeCategories])];
 const initialEdit = (transaction) => ({
   amount: transaction.amount,
   merchant: transaction.merchant,
@@ -28,18 +31,19 @@ const Transactions = () => {
   const [editForm, setEditForm] = useState({});
   const [modalOpen, setModalOpen] = useState(false);
   const { showToast } = useToast();
+  const month = useSelectedMonth();
 
   const loadTransactions = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetchTransactions(filters);
+      const response = await fetchTransactions({ ...filters, month });
       setTransactions(response.data || []);
     } catch (error) {
       showToast(error.message || 'Could not load transactions.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [filters, showToast]);
+  }, [filters, month, showToast]);
 
   useEffect(() => {
     const timer = setTimeout(loadTransactions, 180);
@@ -100,7 +104,7 @@ const Transactions = () => {
       <section className={styles.filters} aria-label="Transaction filters">
         <label className={styles.search}><Search size={17} /><input value={filters.q} onChange={updateFilter('q')} placeholder="Search merchant, note or category" aria-label="Search transactions" /></label>
         <select value={filters.type} onChange={updateFilter('type')} aria-label="Transaction type"><option value="all">All activity</option><option value="income">Money in</option><option value="expense">Money out</option></select>
-        <select value={filters.category} onChange={updateFilter('category')} aria-label="Category"><option value="all">All categories</option><option>Food</option><option>Commute</option><option>Bills</option><option>Shopping</option><option>Investment</option><option>Side income</option></select>
+        <select value={filters.category} onChange={updateFilter('category')} aria-label="Category"><option value="all">All categories</option>{categories.map((category) => <option key={category}>{category}</option>)}</select>
         <select value={filters.bucket} onChange={updateFilter('bucket')} aria-label="Bucket"><option value="all">All buckets</option><option>Fixed/Must-Pay</option><option>Variable/Discretionary</option><option>Savings/Wealth</option><option>Income</option></select>
       </section>
 
@@ -120,7 +124,10 @@ const Transactions = () => {
                     </td>
                     <td>{editing === transaction._id ? (
                       <div className={styles.inlineStack}>
-                        <input className={styles.inlineInput} value={editForm.category} onChange={changeEdit('category')} aria-label="Category" />
+                        <select className={styles.inlineInput} value={editForm.category} onChange={changeEdit('category')} aria-label="Category">
+                          {!categories.includes(editForm.category) && <option>{editForm.category}</option>}
+                          {categories.map((category) => <option key={category}>{category}</option>)}
+                        </select>
                         <select className={styles.inlineInput} value={editForm.bucket} onChange={changeEdit('bucket')} aria-label="Budget bucket">
                           <option>Fixed/Must-Pay</option><option>Variable/Discretionary</option><option>Savings/Wealth</option><option>Income</option>
                         </select>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CircleDollarSign, PiggyBank, Plus, ReceiptText, Trash2 } from 'lucide-react';
+import { ArrowRight, CircleDollarSign, PiggyBank, Plus, ReceiptText, Trash2 } from 'lucide-react';
 import {
   addTransaction,
   deleteTransaction,
@@ -10,6 +10,7 @@ import {
   restoreTransaction
 } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useSelectedMonth } from '../../hooks/useSelectedMonth';
 import AddTransactionModal from '../../components/AddTransactionModal';
 import styles from './Overview.module.css';
 
@@ -28,17 +29,19 @@ const Overview = () => {
   const [quickSaving, setQuickSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState('expense');
+  const [activeMobileCard, setActiveMobileCard] = useState(0);
   const [user, setUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem('finset-user') || '{}'); } catch { return {}; }
   });
+  const month = useSelectedMonth();
   const { showToast } = useToast();
 
   const loadData = useCallback(async () => {
     try {
       const [safeResponse, comparisonResponse, transactionResponse] = await Promise.all([
-        fetchSafeToSpend(),
-        fetchMonthComparison(),
-        fetchTransactions()
+        fetchSafeToSpend(month),
+        fetchMonthComparison(month),
+        fetchTransactions({ month })
       ]);
       setFinance(safeResponse.data);
       setComparison(comparisonResponse.data);
@@ -52,7 +55,7 @@ const Overview = () => {
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, [month, showToast]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -126,8 +129,15 @@ const Overview = () => {
         </button>
       </header>
 
-      <section className={styles.moneyStrip} aria-label="Money summary">
+      <section className={styles.moneySection} aria-label="Money summary">
+        <div className={styles.carouselHint}>
+          <span>{activeMobileCard === 0 ? 'Balance' : 'Used this month'}</span>
+          <span className={styles.carouselDots} aria-hidden="true"><i className={activeMobileCard === 0 ? styles.dotActive : ''} /><i className={activeMobileCard === 1 ? styles.dotActive : ''} /></span>
+          <span>{activeMobileCard === 0 ? 'Swipe for used' : 'Swipe for balance'}</span>
+        </div>
+        <div className={styles.moneyStrip} onScroll={(event) => setActiveMobileCard(event.currentTarget.scrollLeft > 8 ? 1 : 0)}>
         <Link to="/settings" className={styles.summaryBlock}>
+          <div className={styles.cardNameRow}><span className={styles.cardBrand}>FINSET</span><span className={styles.cardOwner}>{user.displayName || user.username || 'Personal account'}</span></div>
           <div className={styles.blockHead}><span className={styles.blockLabel}>Current balance</span><span className={styles.blockIcon}><CircleDollarSign size={16} /></span></div>
           <strong className={styles.primaryAmount}>{money(breakdown.currentBalance)}<small>available now</small></strong>
           <div className={styles.blockDetails}>
@@ -137,7 +147,19 @@ const Overview = () => {
           <span className={styles.editHint}>Edit starting balance <ArrowRight size={13} /></span>
         </Link>
 
+        <section className={styles.summaryBlock}>
+          <div className={styles.cardNameRow}><span className={styles.cardBrand}>FINSET</span><span className={styles.cardOwner}>{user.displayName || user.username || 'Personal account'}</span></div>
+          <div className={styles.blockHead}><span className={styles.blockLabel}>MTD expenses</span><span className={styles.blockIcon}><ReceiptText size={16} /></span></div>
+          <strong className={styles.primaryAmount}>{money(breakdown.spentSoFar)}</strong>
+          <div className={styles.safeRow}>
+            <span>Safe to spend today</span>
+            <b>{money(finance?.amount)}<small> / day</small></b>
+          </div>
+          <span className={styles.daysLeft}>{breakdown.daysRemaining || 0} days remaining this month</span>
+        </section>
+
         <Link to="/settings" className={styles.summaryBlock}>
+          <div className={styles.cardNameRow}><span className={styles.cardBrand}>FINSET</span><span className={styles.cardOwner}>{user.displayName || user.username || 'Personal account'}</span></div>
           <div className={styles.blockHead}><span className={styles.blockLabel}>Savings / wealth</span><span className={styles.blockIcon}><PiggyBank size={16} /></span></div>
           <strong className={styles.primaryAmount}>{money(breakdown.currentSavings)}</strong>
           <div className={styles.targetRow}>
@@ -149,16 +171,7 @@ const Overview = () => {
           </div>
           <span className={styles.editHint}>Edit target <ArrowRight size={13} /></span>
         </Link>
-
-        <section className={styles.summaryBlock}>
-          <div className={styles.blockHead}><span className={styles.blockLabel}>MTD expenses</span><span className={styles.blockIcon}><ReceiptText size={16} /></span></div>
-          <strong className={styles.primaryAmount}>{money(breakdown.spentSoFar)}</strong>
-          <div className={styles.safeRow}>
-            <span>Safe to spend today</span>
-            <b>{money(finance?.amount)}<small> / day</small></b>
-          </div>
-          <span className={styles.daysLeft}>{breakdown.daysRemaining || 0} days remaining this month</span>
-        </section>
+        </div>
       </section>
 
       <section className={styles.quickEntry} aria-label="Quick entry">

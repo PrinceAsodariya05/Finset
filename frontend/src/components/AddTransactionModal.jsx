@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { X, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { addTransaction } from '../services/api';
+import { expenseCategories, incomeCategories } from '../constants/transactionCategories';
 import styles from './AddTransactionModal.module.css';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const date = new Date();
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+};
 
 const AddTransactionModal = ({ onClose, onSaved, initialType = 'expense' }) => {
   const [type, setType] = useState(initialType);
   const [form, setForm] = useState({
     amount: '',
-    category: '',
+    category: initialType === 'income' ? 'Salary' : 'Food',
     merchant: '',
     bucket: 'Variable/Discretionary',
     paymentMode: 'UPI',
@@ -21,6 +25,15 @@ const AddTransactionModal = ({ onClose, onSaved, initialType = 'expense' }) => {
 
   const setField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const changeType = (nextType) => {
+    setType(nextType);
+    setForm((current) => ({
+      ...current,
+      category: nextType === 'income' ? 'Salary' : 'Food',
+      bucket: nextType === 'income' ? 'Income' : 'Variable/Discretionary'
+    }));
   };
 
   const submit = async (event) => {
@@ -55,10 +68,10 @@ const AddTransactionModal = ({ onClose, onSaved, initialType = 'expense' }) => {
         </header>
 
         <div className={styles.switcher} role="group" aria-label="Transaction type">
-          <button type="button" className={type === 'expense' ? styles.expenseActive : ''} onClick={() => setType('expense')}>
+          <button type="button" className={type === 'expense' ? styles.expenseActive : ''} onClick={() => changeType('expense')}>
             <ArrowUpRight size={17} /> Expense
           </button>
-          <button type="button" className={type === 'income' ? styles.incomeActive : ''} onClick={() => setType('income')}>
+          <button type="button" className={type === 'income' ? styles.incomeActive : ''} onClick={() => changeType('income')}>
             <ArrowDownLeft size={17} /> Income / received
           </button>
         </div>
@@ -70,8 +83,13 @@ const AddTransactionModal = ({ onClose, onSaved, initialType = 'expense' }) => {
           </label>
 
           <div className={styles.grid}>
-            <label><span>Category</span><input value={form.category} onChange={setField('category')} placeholder={type === 'income' ? 'Salary, freelance...' : 'Food, travel...'} required /></label>
-            <label><span>{type === 'income' ? 'Received from' : 'Merchant'}</span><input value={form.merchant} onChange={setField('merchant')} placeholder="Name" required /></label>
+            <label>
+              <span>Category</span>
+              <select value={form.category} onChange={setField('category')} required>
+                {(type === 'income' ? incomeCategories : expenseCategories).map((category) => <option key={category}>{category}</option>)}
+              </select>
+            </label>
+            <label><span>{type === 'income' ? 'From / item (optional)' : 'Place or item (optional)'}</span><input value={form.merchant} onChange={setField('merchant')} placeholder={type === 'income' ? 'e.g. salary, freelance' : 'e.g. Burger King, burger'} /></label>
           </div>
 
           {type === 'expense' && (

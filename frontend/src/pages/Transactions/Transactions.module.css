@@ -92,7 +92,10 @@
 .tableCard {
   min-height: 300px;
   border: 1px solid var(--app-border);
+  border-radius: 18px;
+  overflow: hidden;
   background: var(--app-panel);
+  box-shadow: 0 6px 24px rgba(28, 55, 37, .045);
 }
 
 .tableWrap {

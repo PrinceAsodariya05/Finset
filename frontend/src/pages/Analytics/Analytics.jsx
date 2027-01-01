@@ -2,17 +2,20 @@ import React, { useState, useEffect } from 'react';
 import { ArrowDownRight, ArrowUpRight, BarChart3 } from 'lucide-react';
 import { fetchMonthComparison } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useSelectedMonth } from '../../hooks/useSelectedMonth';
 import styles from './Analytics.module.css';
 
 const Analytics = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const { showToast } = useToast();
+  const month = useSelectedMonth();
 
   useEffect(() => {
     const loadData = async () => {
+      setLoading(true);
       try {
-        const response = await fetchMonthComparison();
+        const response = await fetchMonthComparison(month);
         setData(response.data);
       } catch (err) {
         showToast('Error loading analytics', 'error');
@@ -21,7 +24,7 @@ const Analytics = () => {
       }
     };
     loadData();
-  }, [showToast]);
+  }, [month, showToast]);
 
   if (loading) return <main className={`${styles.page} ${styles.loading}`}>Loading analytics…</main>;
   if (!data) return <main className={`${styles.page} ${styles.loading}`}>No data available for comparison.</main>;

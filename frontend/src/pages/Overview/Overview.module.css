@@ -67,26 +67,60 @@
   background: var(--accent-hover);
 }
 
+.moneySection {
+  position: relative;
+}
+
 .moneyStrip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
+.carouselHint {
+  display: none;
+}
+
 .summaryBlock {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   min-width: 0;
-  min-height: 208px;
+  min-height: 226px;
   display: flex;
   flex-direction: column;
-  padding: 18px 20px 16px;
-  border: 1px solid var(--app-border);
-  border-top: 2px solid var(--accent);
-  border-radius: 8px;
-  background: var(--app-panel);
-  color: var(--app-text);
+  padding: 18px 20px 17px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 20px;
+  background: linear-gradient(132deg, var(--card-deep), var(--card-mid) 60%, var(--card-bright));
+  color: #fff;
   text-decoration: none;
-  box-shadow: 0 1px 3px var(--shadow-sm);
-  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  box-shadow: 0 12px 30px rgba(17, 58, 38, .16), inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+
+.summaryBlock::before,
+.summaryBlock::after {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 50%;
+  content: '';
+}
+
+.summaryBlock::before {
+  width: 220px;
+  height: 220px;
+  top: -116px;
+  right: -40px;
+  background: radial-gradient(circle at 35% 65%, rgba(255, 255, 255, .15), transparent 67%);
+}
+
+.summaryBlock::after {
+  width: 160px;
+  height: 160px;
+  right: -82px;
+  bottom: -96px;
 }
 
 .blockHead {
@@ -96,16 +130,42 @@
   gap: 10px;
 }
 
+.cardNameRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.cardBrand {
+  color: rgba(255, 255, 255, .94);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .18em;
+}
+
+.cardOwner {
+  max-width: 62%;
+  overflow: hidden;
+  color: rgba(255, 255, 255, .76);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .035em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 a.summaryBlock:hover {
-  background: var(--bg-tertiary);
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--app-border));
-  box-shadow: 0 4px 12px var(--shadow);
-  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, .3);
+  box-shadow: 0 18px 36px rgba(17, 58, 38, .22), inset 0 1px 0 rgba(255, 255, 255, .2);
+  transform: translateY(-2px);
   text-decoration: none;
 }
 
 .blockLabel {
-  color: var(--app-muted);
+  color: rgba(255, 255, 255, .72);
   font-size: var(--type-xs);
   font-weight: 600;
   letter-spacing: .025em;
@@ -118,10 +178,10 @@ a.summaryBlock:hover {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  background: var(--accent);
-  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .96);
 }
 
 .primaryAmount {
@@ -130,14 +190,15 @@ a.summaryBlock:hover {
   gap: 8px;
   margin-top: 12px;
   font-family: var(--font-mono);
-  font-size: 28px;
-  font-weight: 500;
+  color: #fff;
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -.04em;
 }
 
 .primaryAmount small {
-  color: var(--app-muted);
+  color: rgba(255, 255, 255, .72);
   font-family: var(--font-primary);
   font-size: var(--type-xs);
   font-weight: 400;
@@ -149,8 +210,8 @@ a.summaryBlock:hover {
   gap: 8px;
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid var(--app-border);
-  color: var(--app-muted);
+  border-top: 1px solid rgba(255, 255, 255, .17);
+  color: rgba(255, 255, 255, .72);
   font-size: var(--type-xs);
 }
 
@@ -166,7 +227,7 @@ a.summaryBlock:hover {
 .blockDetails b,
 .targetRow b,
 .safeRow b {
-  color: var(--app-text);
+  color: #fff;
   font-family: var(--font-mono);
   font-size: var(--type-xs);
   font-weight: 500;
@@ -179,39 +240,41 @@ a.summaryBlock:hover {
   gap: 4px;
   margin-top: auto;
   padding-top: 14px;
-  color: var(--accent);
+  color: rgba(255, 255, 255, .9);
   font-size: var(--type-xs);
   font-weight: 500;
 }
 
 .targetRow {
   margin-top: 13px;
-  color: var(--app-muted);
+  color: rgba(255, 255, 255, .72);
   font-size: var(--type-xs);
 }
 
 .targetRow .percent {
-  color: var(--accent);
+  color: #fff;
 }
 
 .progress {
-  height: 3px;
+  height: 4px;
   overflow: hidden;
   margin-top: 8px;
-  background: var(--bg-tertiary);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .2);
 }
 
 .progress i {
   display: block;
   height: 100%;
-  background: var(--accent);
+  border-radius: inherit;
+  background: rgba(255, 255, 255, .92);
 }
 
 .safeRow {
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid var(--app-border);
-  color: var(--app-muted);
+  border-top: 1px solid rgba(255, 255, 255, .17);
+  color: rgba(255, 255, 255, .72);
   font-size: var(--type-xs);
 }
 
@@ -220,7 +283,7 @@ a.summaryBlock:hover {
 }
 
 .safeRow small {
-  color: var(--app-muted);
+  color: rgba(255, 255, 255, .72);
   font-family: var(--font-primary);
   font-size: var(--type-xs);
   font-weight: 400;
@@ -228,7 +291,7 @@ a.summaryBlock:hover {
 
 .daysLeft {
   margin-top: 7px;
-  color: var(--app-muted);
+  color: rgba(255, 255, 255, .68);
   font-size: var(--type-xs);
 }
 
@@ -236,9 +299,9 @@ a.summaryBlock:hover {
 .transactionsPanel,
 .insightPanel {
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--app-panel);
-  box-shadow: 0 1px 3px var(--shadow-sm);
+  box-shadow: 0 6px 24px rgba(28, 55, 37, .045);
 }
 
 .quickEntry {
@@ -273,7 +336,7 @@ a.summaryBlock:hover {
   height: 38px;
   padding: 0 11px;
   border: 1px solid var(--app-border);
-  border-radius: 5px;
+  border-radius: 10px;
   background: var(--app-input);
   color: var(--app-text);
   font-size: var(--type-xs);
@@ -300,7 +363,9 @@ a.summaryBlock:hover {
   height: 38px;
   display: flex;
   align-items: stretch;
+  overflow: hidden;
   border: 1px solid var(--app-border);
+  border-radius: 10px;
 }
 
 .typeToggle button {
@@ -377,7 +442,8 @@ a.summaryBlock:hover {
   gap: 12px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--app-border);
-  background: var(--bg-tertiary);
+  border-radius: 18px 18px 0 0;
+  background: color-mix(in srgb, var(--bg-tertiary) 72%, var(--app-panel));
 }
 
 .insightPanel .panelHeading {
@@ -691,19 +757,66 @@ a.summaryBlock:hover {
     font-size: var(--type-xs);
   }
 
+  .carouselHint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 2px 8px;
+    color: var(--app-muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+  }
+
+  .carouselDots {
+    display: flex;
+    gap: 5px;
+  }
+
+  .carouselDots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--app-border);
+  }
+
+  .carouselDots .dotActive {
+    background: var(--accent);
+  }
+
   .moneyStrip {
-    grid-template-columns: 1fr;
-    gap: 8px;
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .moneyStrip::-webkit-scrollbar {
+    display: none;
   }
 
   .summaryBlock {
-    min-height: 176px;
-    padding: 14px;
+    flex: 0 0 100%;
+    min-height: 218px;
+    padding: 16px;
+    scroll-snap-align: start;
+  }
+
+  .summaryBlock:nth-child(n + 3) {
+    display: none;
+  }
+
+  .cardNameRow {
+    margin-bottom: 16px;
   }
 
   .primaryAmount {
-    margin-top: 8px;
-    font-size: 24px;
+    margin-top: 10px;
+    font-size: 27px;
   }
 
   .blockDetails {
