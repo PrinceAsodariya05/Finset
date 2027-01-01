@@ -14,11 +14,18 @@ const publicUser = (user) => ({
   currency: user.currency
 });
 
-const setSessionCookie = (res, token) => {
-  res.cookie('finset_session', token, {
+const sessionCookieOptions = (req) => {
+  const secure = process.env.NODE_ENV === 'production' || (req.get('origin') || '').startsWith('https://');
+  return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    secure,
+    sameSite: secure ? 'none' : 'lax'
+  };
+};
+
+const setSessionCookie = (req, res, token) => {
+  res.cookie('finset_session', token, {
+    ...sessionCookieOptions(req),
     maxAge: 30 * 24 * 60 * 60 * 1000
   });
 };
@@ -47,7 +54,7 @@ const signup = async (req, res) => {
       monthlySavingsTarget: 0,
       startingBalance: 0
     });
-    setSessionCookie(res, await createSession(user));
+    setSessionCookie(req, res, await createSession(user));
     res.status(201).json({ success: true, user: publicUser(user) });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ error: 'Username already exists.' });
@@ -66,7 +73,7 @@ const login = async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
       return res.status(401).json({ error: 'Invalid username or password.' });
     }
-    setSessionCookie(res, await createSession(user));
+    setSessionCookie(req, res, await createSession(user));
     res.status(200).json({ success: true, user: publicUser(user) });
   } catch (error) {
     console.error('Login error:', error);
@@ -77,11 +84,7 @@ const login = async (req, res) => {
 const logout = async (req, res) => {
   try {
     await Session.findByIdAndDelete(req.sessionId);
-    res.clearCookie('finset_session', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
-    });
+    res.clearCookie('finset_session', sessionCookieOptions(req));
     res.status(200).json({ success: true });
   } catch (error) {
     console.error('Logout error:', error);
