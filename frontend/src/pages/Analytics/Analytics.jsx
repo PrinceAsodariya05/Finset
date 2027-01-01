@@ -6,6 +6,16 @@ import { fetchMonthComparison } from '../../services/api';
 import styles from './Analytics.module.css';
 
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const chartLeft = 52;
+const chartRight = 620;
+const chartTop = 18;
+const chartBottom = 178;
+
+const linePoints = (days, field, maxValue, dayCount) => days.map((day) => {
+  const x = chartLeft + ((day.day - 1) / Math.max(1, dayCount - 1)) * (chartRight - chartLeft);
+  const y = chartBottom - (Number(day[field] || 0) / maxValue) * (chartBottom - chartTop);
+  return `${x},${y}`;
+}).join(' ');
 
 const Analytics = () => {
   const [data, setData] = useState(null);
@@ -49,6 +59,12 @@ const Analytics = () => {
   const deltaTone = totalDeltaPercent > 0 ? styles.up : totalDeltaPercent < 0 ? styles.down : '';
   const DeltaIcon = totalDeltaPercent > 0 ? ArrowUpRight : totalDeltaPercent < 0 ? ArrowDownRight : Minus;
   const totalMerchantSpend = top5Merchants.reduce((total, merchant) => total + Number(merchant.amount || 0), 0);
+  const currentDaily = currentMonth?.dailyTotals || [];
+  const previousDaily = lastMonth?.dailyTotals || [];
+  const chartDayCount = Math.max(currentDaily.length, previousDaily.length);
+  const chartMax = Math.max(1, ...currentDaily.flatMap((day) => [Number(day.income || 0), Number(day.expenses || 0)]), ...previousDaily.flatMap((day) => [Number(day.income || 0), Number(day.expenses || 0)]));
+  const xTicks = [1, 7, 14, 21, 28].filter((day) => day <= chartDayCount);
+  const yTicks = [0, 0.25, 0.5, 0.75, 1];
 
   return (
     <main className={styles.page}>
@@ -116,6 +132,52 @@ const Analytics = () => {
           ) : <p className={styles.empty}>Add transactions to see your top merchants.</p>}
         </section>
       </div>
+
+      <section className={styles.chartSection}>
+        <div className={styles.chartHeading}>
+          <div>
+            <h2>Income and spending over time</h2>
+            <p className={styles.caption}>Daily totals for this month and the matching period last month.</p>
+          </div>
+          <div className={styles.chartLegend} aria-label="Chart legend">
+            <span><i className={styles.incomeLine} />Income</span>
+            <span><i className={styles.expenseLine} />Spending</span>
+            <span><i className={styles.previousLine} />Previous month</span>
+          </div>
+        </div>
+        {chartDayCount ? (
+          <div className={styles.chartFrame}>
+            <svg className={styles.chart} viewBox="0 0 640 210" role="img" aria-label="Daily income and spending compared with the previous month">
+              <title>Income and spending over time</title>
+              {yTicks.map((fraction) => {
+                const y = chartBottom - fraction * (chartBottom - chartTop);
+                return (
+                  <g key={fraction}>
+                    <line className={styles.gridLine} x1={chartLeft} x2={chartRight} y1={y} y2={y} />
+                    <text className={styles.axisLabel} x={chartLeft - 8} y={y + 3} textAnchor="end">{money(chartMax * fraction)}</text>
+                  </g>
+                );
+              })}
+              {xTicks.map((day) => {
+                const x = chartLeft + ((day - 1) / Math.max(1, chartDayCount - 1)) * (chartRight - chartLeft);
+                return <text className={styles.axisLabel} key={day} x={x} y="198" textAnchor="middle">{day}</text>;
+              })}
+              {currentDaily.length > 0 && (
+                <>
+                  <polyline className={styles.incomeLine} points={linePoints(currentDaily, 'income', chartMax, chartDayCount)} />
+                  <polyline className={styles.expenseLine} points={linePoints(currentDaily, 'expenses', chartMax, chartDayCount)} />
+                </>
+              )}
+              {previousDaily.length > 0 && (
+                <>
+                  <polyline className={`${styles.incomeLine} ${styles.previousLine}`} points={linePoints(previousDaily, 'income', chartMax, chartDayCount)} />
+                  <polyline className={`${styles.expenseLine} ${styles.previousLine}`} points={linePoints(previousDaily, 'expenses', chartMax, chartDayCount)} />
+                </>
+              )}
+            </svg>
+          </div>
+        ) : <p className={styles.empty}>There is not enough activity to chart yet.</p>}
+      </section>
     </main>
   );
 };

@@ -396,19 +396,38 @@ const compareMonths = async (req, res) => {
     const lastMonthDay = Math.min(dayInSelectedMonth, new Date(selectedYear, selectedMonth, 0).getDate());
     const lastMonthWindowEnd = new Date(selectedYear, selectedMonth - 1, lastMonthDay, 23, 59, 59, 999);
 
-    const currentMonthTxns = await Transaction.find({
-      userId,
-      type: 'expense',
-      date: { $gte: currentMonthStart, $lte: currentMonthEnd },
-      isDeleted: false
-    }).lean();
+    const [currentMonthTransactions, lastMonthTransactions] = await Promise.all([
+      Transaction.find({
+        userId,
+        type: { $in: ['expense', 'income'] },
+        date: { $gte: currentMonthStart, $lte: currentMonthEnd },
+        isDeleted: false
+      }).lean(),
+      Transaction.find({
+        userId,
+        type: { $in: ['expense', 'income'] },
+        date: { $gte: lastMonthStart, $lte: lastMonthWindowEnd },
+        isDeleted: false
+      }).lean()
+    ]);
+    const currentMonthTxns = currentMonthTransactions.filter(transaction => transaction.type === 'expense');
+    const lastMonthTxns = lastMonthTransactions.filter(transaction => transaction.type === 'expense');
 
-    const lastMonthTxns = await Transaction.find({
-      userId,
-      type: 'expense',
-      date: { $gte: lastMonthStart, $lte: lastMonthWindowEnd },
-      isDeleted: false
-    }).lean();
+    const dailyTotals = (transactions, dayCount) => {
+      const days = Array.from({ length: dayCount }, (_, index) => ({
+        day: index + 1,
+        income: 0,
+        expenses: 0
+      }));
+      transactions.forEach(transaction => {
+        const day = new Date(transaction.date).getDate();
+        const totals = days[day - 1];
+        if (!totals) return;
+        const field = transaction.type === 'income' ? 'income' : 'expenses';
+        totals[field] += Number(transaction.amount) || 0;
+      });
+      return days;
+    };
 
     const calculateCategorySpend = (txns) => {
       const categories = {};
@@ -458,13 +477,15 @@ const compareMonths = async (req, res) => {
           start: currentMonthStart.toISOString().split('T')[0],
           end: currentMonthEnd.toISOString().split('T')[0],
           totalSpend: currentTotal,
-          transactionCount: currentMonthTxns.length
+          transactionCount: currentMonthTxns.length,
+          dailyTotals: dailyTotals(currentMonthTransactions, dayInSelectedMonth)
         },
         lastMonth: {
           start: lastMonthStart.toISOString().split('T')[0],
           end: lastMonthWindowEnd.toISOString().split('T')[0],
           totalSpend: lastTotal,
-          transactionCount: lastMonthTxns.length
+          transactionCount: lastMonthTxns.length,
+          dailyTotals: dailyTotals(lastMonthTransactions, lastMonthDay)
         },
         totalDelta,
         totalDeltaPercent: Math.round(totalDeltaPercent * 100) / 100,
