@@ -1,0 +1,18 @@
+# Environment files and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies
+**/node_modules/
+
+# Build output
+**/dist/
+**/coverage/
+**/.vite/
+
+# Logs and local OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

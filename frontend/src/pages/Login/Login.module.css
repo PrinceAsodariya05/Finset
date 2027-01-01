@@ -1,0 +1,279 @@
+.authPage {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--app-body);
+}
+
+.ambient {
+  display: none;
+}
+
+.authCard {
+  width: min(940px, 100%);
+  min-height: 560px;
+  display: grid;
+  grid-template-columns: 38% 62%;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  background: var(--app-panel);
+}
+
+.brandPanel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 32px;
+  border-right: 1px solid var(--app-border);
+  background: var(--bg-tertiary);
+  color: var(--app-text);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  color: var(--app-text);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brandMark {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--app-border);
+  color: var(--accent);
+}
+
+.brandCopy {
+  max-width: 290px;
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--app-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.brandCopy h1 {
+  margin: 0 0 12px;
+  color: var(--app-text);
+  font-size: var(--type-xl);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+}
+
+.brandCopy p {
+  max-width: 280px;
+  color: var(--app-muted);
+  font-size: var(--type-sm);
+  line-height: 1.6;
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+.metricDot {
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+}
+
+.metric strong,
+.metric small {
+  display: block;
+}
+
+.metric strong {
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+.metric small {
+  margin-top: 3px;
+  color: var(--app-muted);
+  font-size: 10px;
+}
+
+.formPanel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px 56px;
+  background: var(--app-panel);
+}
+
+.mobileBrand {
+  display: none;
+}
+
+.formHeading {
+  margin-bottom: 22px;
+}
+
+.formHeading h2 {
+  margin: 0 0 6px;
+  color: var(--app-text);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  letter-spacing: -.03em;
+}
+
+.formHeading p {
+  color: var(--app-muted);
+  font-size: var(--type-xs);
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > span {
+  color: var(--app-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  background: var(--app-input);
+  color: var(--app-text);
+  padding: 0 10px;
+  font-size: var(--type-sm);
+}
+
+.field input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.field input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.passwordWrap {
+  position: relative;
+}
+
+.passwordWrap input {
+  padding-right: 42px;
+}
+
+.passwordWrap button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transform: translateY(-50%);
+  background: transparent;
+  color: var(--app-muted);
+}
+
+.submit {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: #fff;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.submit:hover {
+  background: var(--accent-hover);
+}
+
+.switchCopy {
+  margin-top: 18px;
+  color: var(--app-muted);
+  font-size: var(--type-xs);
+  text-align: center;
+}
+
+.switchCopy a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.error {
+  margin: -8px 0 14px;
+  padding: 9px 10px;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: var(--type-xs);
+}
+
+@media (max-width: 760px) {
+  .authPage {
+    display: block;
+    padding: 0;
+    background: var(--app-panel);
+  }
+
+  .authCard {
+    min-height: 100vh;
+    display: block;
+    border: 0;
+  }
+
+  .brandPanel {
+    display: none;
+  }
+
+  .formPanel {
+    min-height: 100vh;
+    justify-content: flex-start;
+    padding: 24px;
+  }
+
+  .mobileBrand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 52px;
+    color: var(--app-text);
+    font-size: var(--type-md);
+    font-weight: 600;
+  }
+
+  .formHeading h2 {
+    font-size: var(--type-lg);
+  }
+}
