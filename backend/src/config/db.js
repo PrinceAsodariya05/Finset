@@ -1,27 +1,33 @@
 const mongoose = require('mongoose');
 
-let isConnected = false;
-
 const connectDB = async () => {
-  if (isConnected) {
+  if (globalThis.mongooseConn && mongoose.connection.readyState === 1) {
     return;
   }
 
-  const dbUri = process.env.MONGODB_URI ;
+  const dbUri = process.env.MONGODB_URI;
 
   try {
-    const db = await mongoose.connect(dbUri, {
-      maxPoolSize: 10,
+    const conn = await mongoose.connect(dbUri, {
+      maxPoolSize: 5,
+      minPoolSize: 0,
+      maxIdleTimeMS: 30000,
       serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 45000,
     });
 
-    isConnected = db.connections[0].readyState === 1;
-    console.log(`MongoDB Connected: ${db.connection.host}`);
+    globalThis.mongooseConn = conn;
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
     console.error(`MongoDB Connection Error: ${error.message}`);
-    // Don't exit process in serverless/production reload environments, allow re-try
+    throw error;
   }
 };
 
-module.exports = { connectDB };
+const disconnectDB = async () => {
+  await mongoose.connection.close();
+};
+
+process.on('SIGINT', disconnectDB);
+process.on('SIGTERM', disconnectDB);
+
+module.exports = { connectDB, disconnectDB };

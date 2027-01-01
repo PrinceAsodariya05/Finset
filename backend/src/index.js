@@ -1,3 +1,4 @@
+const { connectDB } = require('./config/db');
 require('dotenv').config();
 
 const express = require('express');
@@ -104,11 +105,7 @@ const PORT = process.env.PORT || 5001;
 
 const startServer = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/finset', {
-      maxPoolSize: 10,
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 45000,
-    });
+    await connectDB();
 
     const transactionsCollection = Transaction.collection;
     const collectionExists = await mongoose.connection.db
