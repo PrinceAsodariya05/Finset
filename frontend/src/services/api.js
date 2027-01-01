@@ -11,7 +11,9 @@ const api = async (endpoint, options = {}) => {
     let response = await fetch(url, { ...rest, credentials: 'include', headers: defaultHeaders });
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `API error: ${response.status}`);
+      const error = new Error(errorData.error || `API error: ${response.status}`);
+      error.status = response.status;
+      throw error;
     }
 
     return await response.json();
