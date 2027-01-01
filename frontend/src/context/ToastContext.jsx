@@ -34,6 +34,7 @@ export const ToastProvider = ({ children }) => {
             className={styles.toast}
             data-type={toast.type}
           >
+            <div className={styles.countdown} />
             <span className={styles.message}>{toast.message}</span>
             {toast.action && (
               <button

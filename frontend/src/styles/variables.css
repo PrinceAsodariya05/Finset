@@ -52,6 +52,19 @@
   --spacing-lg: 24px;
   --spacing-xl: 32px;
   --header-height: 64px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --duration-fast: 120ms;
+  --duration-mid: 220ms;
+  --duration-slow: 280ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease: linear;
+    --duration-fast: 0.01ms;
+    --duration-mid: 0.01ms;
+    --duration-slow: 0.01ms;
+  }
 }
 
 [data-theme="dark"] {
