@@ -7,7 +7,7 @@ const connectDB = async () => {
     return;
   }
 
-  const dbUri = process.env.MONGODB_URI || 'mongodb+srv://asodariyaprince05_db_user:SwTz7Bf6K50nleHr@cluster0.vduhhbi.mongodb.net/finset?retryWrites=true&w=majority';
+  const dbUri = process.env.MONGODB_URI ;
 
   try {
     const db = await mongoose.connect(dbUri, {
