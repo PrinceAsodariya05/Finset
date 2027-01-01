@@ -6,8 +6,26 @@ const csvParser = require('csv-parser');
 const { Readable } = require('stream');
 const { parseQuickAddInput } = require('../utils/quickAddParser');
 
+// In-memory TTL cache for month-comparison analytics (30-60s)
+const analyticsCache = new Map();
+const ANALYTICS_TTL_MS = 45000; // 45 seconds
+
+const getCacheKey = (userId, month) => `${userId}:${month || 'current'}`;
+
+const invalidateAnalyticsCache = (userId) => {
+  if (!userId) {
+    analyticsCache.clear();
+    return;
+  }
+  for (const key of analyticsCache.keys()) {
+    if (key.startsWith(`${userId}:`)) {
+      analyticsCache.delete(key);
+    }
+  }
+};
+
 /**
- * @desc    Get all transactions for the authenticated user (with safe filters)
+ * @desc    Get transactions for the authenticated user (with pagination & field projection)
  * @route   GET /api/transactions
  */
 const getTransactions = async (req, res) => {
@@ -18,7 +36,7 @@ const getTransactions = async (req, res) => {
     const query = { userId, isDeleted: false };
 
     // Optional filters
-    const { category, startDate, endDate, bucket, type, q, month } = req.query;
+    const { category, startDate, endDate, bucket, type, q, month, page = 1, limit = 50 } = req.query;
     if (!startDate && !endDate && typeof month === 'string' && /^\d{4}-\d{2}$/.test(month)) {
       const [year, value] = month.split('-').map(Number);
       query.date = {
@@ -50,21 +68,28 @@ const getTransactions = async (req, res) => {
       ];
     }
 
-    const transactions = await Transaction.find(query)
-      .sort({ date: -1 })
-      .limit(500); // reasonable limit
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
+    const skip = (pageNum - 1) * limitNum;
 
-    // Count total (including soft-deleted for UX)
-    const totalCount = await Transaction.countDocuments({
-      userId,
-      ...(startDate ? { date: { $gte: new Date(startDate) } } : {}),
-      ...(endDate ? { date: { $lte: new Date(endDate) } } : {})
-    });
+    // Field projection: only required fields
+    const projection = 'amount type category bucket merchant paymentMode date note source isDeleted deletedAt';
+
+    const [transactions, totalCount] = await Promise.all([
+      Transaction.find(query, projection)
+        .sort({ date: -1 })
+        .skip(skip)
+        .limit(limitNum)
+        .lean(),
+      Transaction.countDocuments(query)
+    ]);
 
     res.status(200).json({
       success: true,
       count: transactions.length,
       totalCount,
+      page: pageNum,
+      totalPages: Math.ceil(totalCount / limitNum) || 1,
       data: transactions
     });
   } catch (error) {
@@ -94,7 +119,6 @@ const addTransaction = async (req, res) => {
       return res.status(400).json({ error: 'Payment method is invalid.' });
     }
 
-    // If rawInput provided (quick-add parsing), use the parser
     let transactionData = {
       userId,
       amount,
@@ -132,6 +156,9 @@ const addTransaction = async (req, res) => {
     const transaction = new Transaction(transactionData);
     await transaction.save();
 
+    // Invalidate analytics TTL cache for this user
+    invalidateAnalyticsCache(userId);
+
     res.status(201).json({
       success: true,
       data: transaction
@@ -145,6 +172,7 @@ const addTransaction = async (req, res) => {
 const updateTransaction = async (req, res) => {
   try {
     const { id } = req.params;
+    const { userId } = req.user;
     const allowed = ['amount', 'type', 'category', 'bucket', 'merchant', 'paymentMode', 'date', 'note'];
     const updates = {};
     for (const field of allowed) {
@@ -161,11 +189,15 @@ const updateTransaction = async (req, res) => {
     }
     if (updates.type === 'income') updates.bucket = 'Income';
     const transaction = await Transaction.findOneAndUpdate(
-      { _id: id, userId: req.user.userId, isDeleted: false },
+      { _id: id, userId, isDeleted: false },
       updates,
       { new: true, runValidators: true }
     );
     if (!transaction) return res.status(404).json({ error: 'Transaction not found.' });
+
+    // Invalidate analytics TTL cache for this user
+    invalidateAnalyticsCache(userId);
+
     res.status(200).json({ success: true, data: transaction });
   } catch (error) {
     console.error('Update transaction error:', error);
@@ -182,7 +214,6 @@ const softDeleteTransaction = async (req, res) => {
     const { id } = req.params;
     const { userId } = req.user;
 
-    // Find and soft-delete only if it belongs to the user
     const transaction = await Transaction.findOneAndUpdate(
       { _id: id, userId },
       { isDeleted: true, deletedAt: new Date() },
@@ -193,7 +224,9 @@ const softDeleteTransaction = async (req, res) => {
       return res.status(404).json({ error: 'Transaction not found.' });
     }
 
-    // Keep the deleted row restorable during the six-second toast window.
+    // Invalidate analytics TTL cache for this user
+    invalidateAnalyticsCache(userId);
+
     res.status(200).json({
       success: true,
       message: 'Transaction deleted. You can restore it for six seconds.',
@@ -224,6 +257,9 @@ const restoreTransaction = async (req, res) => {
       return res.status(404).json({ error: 'Transaction not found or restore window expired.' });
     }
 
+    // Invalidate analytics TTL cache for this user
+    invalidateAnalyticsCache(userId);
+
     res.status(200).json({
       success: true,
       data: transaction,
@@ -244,7 +280,6 @@ const getSafeToSpend = async (req, res) => {
     const { userId } = req.user;
     const userObjectId = new mongoose.Types.ObjectId(userId);
 
-    // Get current month's transactions
     const now = new Date();
     const selected = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month)
       ? req.query.month.split('-').map(Number)
@@ -275,12 +310,10 @@ const getSafeToSpend = async (req, res) => {
       User.findById(userId).select('username displayName monthlySalary monthlyFixedBills monthlySavingsTarget startingBalance')
     ]);
 
-    // Calculate safe to spend
     const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
     const isCurrentMonth = selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
     const daysRemaining = isCurrentMonth ? daysInMonth - now.getDate() + 1 : 0;
 
-    // Safe to Spend = (Income - Fixed Bills - Savings Target - Spent So Far) / Days Remaining
     const salary = user ? Number(user.monthlySalary) || 0 : 0;
     const additionalIncome = sideIncome[0] ? sideIncome[0].total : 0;
     const totalIncome = salary + additionalIncome;
@@ -330,17 +363,28 @@ const getSafeToSpend = async (req, res) => {
 };
 
 /**
- * @desc    Month-vs-Month Comparison (same day-of-month window)
+ * @desc    Month-vs-Month Comparison (with in-memory 30s TTL cache & ETag support)
  * @route   GET /api/transactions/compare-month
  */
 const compareMonths = async (req, res) => {
   try {
     const { userId } = req.user;
-    const now = new Date();
+    const monthQuery = req.query.month || '';
+    const cacheKey = getCacheKey(userId, monthQuery);
 
-    // Get current month window: 1st to today
-    const selected = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month)
-      ? req.query.month.split('-').map(Number)
+    const cached = analyticsCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < ANALYTICS_TTL_MS) {
+      res.setHeader('Cache-Control', 'private, max-age=30');
+      res.setHeader('ETag', cached.etag);
+      if (req.headers['if-none-match'] === cached.etag) {
+        return res.status(304).end();
+      }
+      return res.status(200).json(cached.payload);
+    }
+
+    const now = new Date();
+    const selected = typeof monthQuery === 'string' && /^\d{4}-\d{2}$/.test(monthQuery)
+      ? monthQuery.split('-').map(Number)
       : [now.getFullYear(), now.getMonth() + 1];
     const selectedYear = selected[0];
     const selectedMonth = selected[1] - 1;
@@ -348,29 +392,24 @@ const compareMonths = async (req, res) => {
     const currentMonthStart = new Date(selectedYear, selectedMonth, 1);
     const currentMonthEnd = new Date(selectedYear, selectedMonth, dayInSelectedMonth, 23, 59, 59, 999);
 
-    // Compare the selected month through today's day number with the same window last month.
-    // e.g., if today is Dec 20, compare Dec 1–Dec 20 vs Nov 1–Nov 20
     const lastMonthStart = new Date(selectedYear, selectedMonth - 1, 1);
     const lastMonthDay = Math.min(dayInSelectedMonth, new Date(selectedYear, selectedMonth, 0).getDate());
     const lastMonthWindowEnd = new Date(selectedYear, selectedMonth - 1, lastMonthDay, 23, 59, 59, 999);
 
-    // Fetch current month transactions (expenses only, same day window)
     const currentMonthTxns = await Transaction.find({
       userId,
       type: 'expense',
       date: { $gte: currentMonthStart, $lte: currentMonthEnd },
       isDeleted: false
-    });
+    }).lean();
 
-    // Fetch last month's same day transactions
     const lastMonthTxns = await Transaction.find({
       userId,
       type: 'expense',
       date: { $gte: lastMonthStart, $lte: lastMonthWindowEnd },
       isDeleted: false
-    });
+    }).lean();
 
-    // Calculate totals per category for both months
     const calculateCategorySpend = (txns) => {
       const categories = {};
       txns.forEach(t => {
@@ -383,10 +422,8 @@ const compareMonths = async (req, res) => {
     const currentCategories = calculateCategorySpend(currentMonthTxns);
     const lastCategories = calculateCategorySpend(lastMonthTxns);
 
-    // Get all category keys
     const allCategories = Object.keys({ ...currentCategories, ...lastCategories });
 
-    // Calculate deltas
     const categoryDeltas = allCategories.map(cat => ({
       category: cat,
       current: currentCategories[cat] || 0,
@@ -397,7 +434,6 @@ const compareMonths = async (req, res) => {
         : ((currentCategories[cat] - lastCategories[cat]) / (lastCategories[cat] || 1)) * 100
     }));
 
-    // Top 5 merchants by spend in current month
     const merchantSpend = {};
     currentMonthTxns.forEach(t => {
       const mer = t.merchant || 'General';
@@ -408,7 +444,6 @@ const compareMonths = async (req, res) => {
       .slice(0, 5)
       .map(([name, amount]) => ({ name, amount }));
 
-    // Total spend delta
     const currentTotal = currentMonthTxns.reduce((sum, t) => sum + t.amount, 0);
     const lastTotal = lastMonthTxns.reduce((sum, t) => sum + t.amount, 0);
     const totalDelta = currentTotal - lastTotal;
@@ -416,7 +451,7 @@ const compareMonths = async (req, res) => {
       ? currentTotal > 0 ? 100 : 0
       : (totalDelta / lastTotal) * 100;
 
-    res.status(200).json({
+    const responsePayload = {
       success: true,
       data: {
         currentMonth: {
@@ -439,7 +474,21 @@ const compareMonths = async (req, res) => {
         })),
         top5Merchants
       }
+    };
+
+    const etag = `W/"${crypto.createHash('md5').update(JSON.stringify(responsePayload)).digest('hex')}"`;
+
+    // Store in cache
+    analyticsCache.set(cacheKey, {
+      timestamp: Date.now(),
+      etag,
+      payload: responsePayload
     });
+
+    res.setHeader('Cache-Control', 'private, max-age=30');
+    res.setHeader('ETag', etag);
+
+    res.status(200).json(responsePayload);
   } catch (error) {
     console.error('Month comparison error:', error);
     res.status(500).json({ error: 'Internal server error.' });
@@ -471,7 +520,7 @@ const importCSV = async (req, res) => {
 
       const cleanMerchant = rawDescription
         .replace(/^upi\/[^/]*\//i, '')
-        .replace(/@(?:icici|hdfc|sbi|axis|yesbank|kotak|okaxis|oksbi|okhdfcbank)\b.*$/i, '')
+        .replace(/@(?:icici|hdfc|sbi|axis|yesbank|kotak|okaxis|okhdfcbank)\b.*$/i, '')
         .replace(/[\/_]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -511,6 +560,10 @@ const importCSV = async (req, res) => {
       );
       if (result.upsertedCount) imported += 1;
     }
+
+    // Invalidate analytics TTL cache for this user
+    invalidateAnalyticsCache(userId);
+
     res.status(201).json({
       success: true,
       count: imported,
@@ -523,4 +576,13 @@ const importCSV = async (req, res) => {
   }
 };
 
-module.exports = { getTransactions, addTransaction, updateTransaction, softDeleteTransaction, restoreTransaction, getSafeToSpend, compareMonths, importCSV };
+module.exports = {
+  getTransactions,
+  addTransaction,
+  updateTransaction,
+  softDeleteTransaction,
+  restoreTransaction,
+  getSafeToSpend,
+  compareMonths,
+  importCSV
+};

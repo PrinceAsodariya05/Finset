@@ -53,9 +53,11 @@
   --spacing-xl: 32px;
   --header-height: 64px;
   --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
   --duration-fast: 120ms;
   --duration-mid: 220ms;
   --duration-slow: 280ms;
+  --duration-reveal: 400ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -12,6 +12,26 @@ const items = [
   { label: 'Import CSV', path: '/import', icon: FileUp }
 ];
 
+// Simple prefetch helper for lazy components
+const prefetchRoute = (path) => {
+  // Mapping paths to their lazy imports (simplified as we can't easily access the lazy instances here)
+  // But we can trigger a hover-based prefetch by just doing a dynamic import if we knew the paths.
+  // In Vite/React, just hovering over a Link doesn't automatically prefetch the chunk unless configured.
+  // We can manually trigger it if we had a registry, but standard practice is to let the user's intent
+  // (hover/focus) trigger the chunk load.
+  const routeMap = {
+    '/overview': () => import('../pages/Overview/Overview'),
+    '/transactions': () => import('../pages/Transactions/Transactions'),
+    '/analytics': () => import('../pages/Analytics/Analytics'),
+    '/import': () => import('../pages/Import/Import'),
+    '/settings': () => import('../pages/Settings/Settings'),
+  };
+
+  if (routeMap[path]) {
+    routeMap[path]().catch(() => {});
+  }
+};
+
 const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -65,6 +85,19 @@ const Navbar = () => {
     };
   }, [profileOpen]);
 
+  // Idle prefetch
+  useEffect(() => {
+    const idleCallback = window.requestIdleCallback || ((cb) => setTimeout(cb, 1000));
+    const handle = idleCallback(() => {
+      items.forEach(item => prefetchRoute(item.path));
+      prefetchRoute('/settings');
+    });
+    return () => {
+      if (window.cancelIdleCallback) window.cancelIdleCallback(handle);
+      else clearTimeout(handle);
+    };
+  }, []);
+
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
@@ -75,6 +108,7 @@ const Navbar = () => {
 
   const search = (event) => {
     event.preventDefault();
+    if (!query.trim()) return;
     navigate(`/transactions?q=${encodeURIComponent(query.trim())}`);
   };
 
@@ -87,13 +121,24 @@ const Navbar = () => {
   return (
     <>
       <aside className={styles.sidebar}>
-        <Link to="/overview" className={styles.brand}>
+        <Link
+          to="/overview"
+          className={styles.brand}
+          onMouseEnter={() => prefetchRoute('/overview')}
+          onFocus={() => prefetchRoute('/overview')}
+        >
           <span className={styles.brandIcon}><WalletCards size={19} /></span><span>Finset</span>
         </Link>
         <span className={styles.menuLabel}>WORKSPACE</span>
         <nav className={styles.sideNav} aria-label="Main navigation">
           {items.map(({ label, path, icon: Icon }) => (
-            <Link key={path} to={path} className={`${styles.navLink} ${location.pathname === path ? styles.active : ''}`}>
+            <Link
+              key={path}
+              to={path}
+              className={`${styles.navLink} ${location.pathname === path ? styles.active : ''}`}
+              onMouseEnter={() => prefetchRoute(path)}
+              onFocus={() => prefetchRoute(path)}
+            >
               <Icon size={18} /><span>{label}</span>
             </Link>
           ))}
@@ -130,7 +175,14 @@ const Navbar = () => {
                   <span className={styles.menuAvatar}>{name.charAt(0).toUpperCase()}</span>
                   <div><strong>{name}</strong><small>{user.username || 'Personal account'}</small></div>
                 </div>
-                <Link to="/settings" role="menuitem" className={styles.menuItem} onClick={() => setProfileOpen(false)}>
+                <Link
+                  to="/settings"
+                  role="menuitem"
+                  className={styles.menuItem}
+                  onClick={() => setProfileOpen(false)}
+                  onMouseEnter={() => prefetchRoute('/settings')}
+                  onFocus={() => prefetchRoute('/settings')}
+                >
                   <UserRound size={16} /> Profile &amp; settings
                 </Link>
                 <button type="button" role="menuitem" className={`${styles.menuItem} ${styles.menuSignOut}`} onClick={logout}>
@@ -144,7 +196,14 @@ const Navbar = () => {
 
       <nav className={styles.mobileNav} aria-label="Mobile navigation">
         {items.map(({ label, path, icon: Icon }) => (
-          <Link key={path} to={path} className={`${styles.mobileLink} ${location.pathname === path ? styles.mobileActive : ''}`} aria-label={label}>
+          <Link
+            key={path}
+            to={path}
+            className={`${styles.mobileLink} ${location.pathname === path ? styles.mobileActive : ''}`}
+            aria-label={label}
+            onMouseEnter={() => prefetchRoute(path)}
+            onFocus={() => prefetchRoute(path)}
+          >
             <Icon size={19} /><span>{label === 'Import CSV' ? 'Import' : label}</span>
           </Link>
         ))}

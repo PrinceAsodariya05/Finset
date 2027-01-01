@@ -41,48 +41,83 @@ function RouteRobots({ content }) {
 }
 
 function PrivateShell() {
-  const [authState, setAuthState] = useState('checking');
-  const [authError, setAuthError] = useState('');
-  const [retry, setRetry] = useState(0);
+  const cachedUser = localStorage.getItem('finset-user');
+  const [user, setUser] = useState(cachedUser ? JSON.parse(cachedUser) : null);
+  const [authState, setAuthState] = useState(cachedUser ? 'authenticated' : 'checking');
+  const [isColdStarting, setIsColdStarting] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    const handleSlow = () => setIsColdStarting(true);
+    const handleComplete = () => setIsColdStarting(false);
+    window.addEventListener('finset:slow-request', handleSlow);
+    window.addEventListener('finset:request-complete', handleComplete);
+    return () => {
+      window.removeEventListener('finset:slow-request', handleSlow);
+      window.removeEventListener('finset:request-complete', handleComplete);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
     fetchProfile()
       .then(({ user }) => {
-        localStorage.setItem('finset-user', JSON.stringify(user));
-        if (active) setAuthState('authenticated');
-      })
-      .catch((error) => {
-        if (error.status === 401) localStorage.removeItem('finset-user');
         if (active) {
-          setAuthError(error.message || 'Could not verify your session.');
-          setAuthState(error.status === 401 ? 'unauthenticated' : 'error');
+          localStorage.setItem('finset-user', JSON.stringify(user));
+          setUser(user);
+          setAuthState('authenticated');
+          setIsColdStarting(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          // If unauthenticated or network error, if we have cached user, remain authenticated with cached data
+          if (!cachedUser) {
+            localStorage.removeItem('finset-user');
+            setUser(null);
+            setAuthState('unauthenticated');
+          } else {
+            setAuthState('authenticated');
+          }
+          setIsColdStarting(false);
         }
       });
-
     return () => { active = false; };
-  }, [retry]);
+  }, [retryKey, cachedUser]);
 
-  if (authState === 'checking') {
-    return <main className="app-content" role="status" aria-busy="true">Checking your sign-in…</main>;
-  }
-  if (authState === 'unauthenticated') return <Navigate to="/login" replace />;
-  if (authState === 'error') {
+  if (authState === 'checking' && !user) {
     return (
-      <main className="app-content" role="alert">
-        <h1>Could not verify your sign-in</h1>
-        <p>{authError}</p>
-        <button type="button" onClick={() => { setAuthState('checking'); setRetry((value) => value + 1); }}>Try again</button>
-        {' '}<Link to="/login">Go to sign in</Link>
+      <main className="app-content" role="status" aria-busy="true" style={{ display: 'grid', placeItems: 'center', padding: '40px' }}>
+        <div style={{ textAlign: 'center', display: 'grid', gap: '12px' }}>
+          <div className="spinner" style={{ margin: '0 auto' }} />
+          <p style={{ color: 'var(--app-muted)' }}>Loading Finset…</p>
+          {isColdStarting && (
+            <div style={{ background: 'var(--app-panel)', border: '1px solid var(--app-border)', padding: '12px 20px', borderRadius: '12px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '10px', boxShadow: '0 4px 12px rgba(0,0,0,.08)' }}>
+              <span>Server waking up from free-tier cold start…</span>
+              <button onClick={() => setRetryKey(k => k + 1)} style={{ background: 'var(--accent)', color: '#fff', padding: '4px 10px', borderRadius: '6px', fontSize: '12px' }}>Retry</button>
+            </div>
+          )}
+        </div>
       </main>
     );
   }
+  if (authState === 'unauthenticated') return <Navigate to="/login" replace />;
 
   return (
     <>
       <RouteRobots content="noindex, nofollow" />
       <Navbar />
-      <div className="app-content"><Outlet /></div>
+      <div className="app-content">
+        {isColdStarting && (
+          <aside role="status" aria-label="Cold start notice" style={{ position: 'sticky', top: '68px', zIndex: 35, background: 'var(--app-panel)', borderBottom: '1px solid var(--app-border)', padding: '8px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
+            <span style={{ color: 'var(--app-muted)' }}>Render server waking up (cold start can take up to 30s)…</span>
+            <button onClick={() => setRetryKey(k => k + 1)} style={{ background: 'var(--accent)', color: '#fff', padding: '4px 12px', borderRadius: '6px', fontSize: '12px' }}>Retry request</button>
+          </aside>
+        )}
+        <div className="view-transition-wrapper">
+          <Outlet />
+        </div>
+      </div>
     </>
   );
 }
@@ -91,7 +126,7 @@ function App() {
   return (
     <ToastProvider>
       <Router>
-        <Suspense fallback={<div role="status" aria-busy="true">Loading Finset...</div>}>
+        <Suspense fallback={<div role="status" aria-busy="true" style={{ padding: '40px', textAlign: 'center', color: 'var(--app-muted)' }}>Loading Finset…</div>}>
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
@@ -107,11 +142,11 @@ function App() {
             <Route
               path="*"
               element={
-                <main className="app-content">
+                <main className="app-content" style={{ padding: '60px 20px', textAlign: 'center' }}>
                   <RouteRobots content="noindex, nofollow" />
                   <h1>404</h1>
                   <p>Page not found.</p>
-                  <Link to="/">Back to Home</Link>
+                  <Link to="/" style={{ display: 'inline-block', marginTop: '16px' }}>Back to Home</Link>
                 </main>
               }
             />
