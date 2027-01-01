@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, Navigate, Outlet } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
+import { fetchProfile } from './services/api';
 import './styles/variables.css';
 import './styles/global.css';
 
@@ -40,30 +41,53 @@ function RouteRobots({ content }) {
 }
 
 function PrivateShell() {
-  // Single-user no-auth mode: hydrate from localStorage immediately, no blocking screen
-  const cachedUser = localStorage.getItem('finset-user');
-  const cachedTheme = localStorage.getItem('finset-theme');
+  const location = useLocation();
+  const [auth, setAuth] = useState({ status: 'checking', user: null, error: '' });
+  const [retry, setRetry] = useState(0);
 
-  // Apply cached theme immediately on mount
   useEffect(() => {
-    if (cachedTheme) {
-      document.documentElement.dataset.theme = cachedTheme;
-    }
-  }, [cachedTheme]);
+    const cachedTheme = localStorage.getItem('finset-theme');
+    if (cachedTheme) document.documentElement.dataset.theme = cachedTheme;
+  }, []);
 
-  const user = cachedUser ? JSON.parse(cachedUser) : {
-    displayName: 'Prince',
-    username: 'Prince'
-  };
+  useEffect(() => {
+    let active = true;
+    fetchProfile().then(({ user }) => {
+      if (!active) return;
+      localStorage.setItem('finset-user', JSON.stringify(user));
+      setAuth({ status: 'authenticated', user, error: '' });
+    }).catch((error) => {
+      if (!active) return;
+      if (error.status === 401 || error.status === 404) {
+        localStorage.removeItem('finset-user');
+        setAuth({ status: 'signed-out', user: null, error: '' });
+      } else {
+        setAuth({ status: 'error', user: null, error: error.message || 'Finset could not reach the API.' });
+      }
+    });
+    return () => { active = false; };
+  }, [retry]);
 
-  // Always remain authenticated in single-user mode
-  // No "Checking your sign-in..." blocking screen
-  // Data hydrated immediately from localStorage above
+  if (auth.status === 'checking') {
+    return <main className="app-content" role="status" aria-busy="true" style={{ padding: '40px', textAlign: 'center' }}>Checking your session…</main>;
+  }
+  if (auth.status === 'signed-out') {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  if (auth.status === 'error') {
+    return (
+      <main className="app-content" role="alert" style={{ padding: '40px 20px', textAlign: 'center' }}>
+        <h1>Finset is temporarily unavailable</h1>
+        <p>{auth.error}</p>
+        <button type="button" onClick={() => setRetry((current) => current + 1)}>Try again</button>
+      </main>
+    );
+  }
 
   return (
     <>
       <RouteRobots content="noindex, nofollow" />
-      <Navbar user={user} />
+      <Navbar user={auth.user} />
       <div className="app-content">
         <div className="view-transition-wrapper">
           <Outlet />

@@ -557,6 +557,14 @@ a.summaryBlock:hover {
   font-weight: 500;
 }
 
+.incomeAmount {
+  color: var(--accent) !important;
+}
+
+.expenseAmount {
+  color: var(--danger) !important;
+}
+
 .actionCell {
   width: 40px;
   text-align: right;
@@ -717,13 +725,19 @@ a.summaryBlock:hover {
   min-height: 186px;
   border: 1px solid var(--app-border);
   border-radius: 8px;
-  background: var(--bg-tertiary);
+  background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--app-panel) 50%, var(--bg-tertiary) 75%);
+  background-size: 200% 100%;
+  animation: overviewShimmer 1.2s infinite linear;
 }
 
 .skeletonTable {
   min-height: 320px;
   margin-top: 16px;
   border: 1px solid var(--app-border);
+}
+
+@keyframes overviewShimmer {
+  to { background-position: -200% 0; }
 }
 
 @media (max-width: 1080px) {
@@ -741,6 +755,14 @@ a.summaryBlock:hover {
   .page {
     width: calc(100% - 32px);
     padding: 24px 0 92px;
+  }
+
+  .skeletonStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .skeletonStrip i:nth-child(3) {
+    display: none;
   }
 
   .heading {

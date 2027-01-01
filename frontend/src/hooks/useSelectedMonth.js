@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 
-export const getSelectedMonth = () => (
-  localStorage.getItem('finset-month') || new Date().toISOString().slice(0, 7)
-);
+export const getSelectedMonth = () => {
+  const now = new Date();
+  const localMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return localStorage.getItem('finset-month') || localMonth;
+};
 
 export const setSelectedMonth = (month) => {
   localStorage.setItem('finset-month', month);

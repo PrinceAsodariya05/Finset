@@ -12,27 +12,27 @@ const items = [
   { label: 'Import CSV', path: '/import', icon: FileUp }
 ];
 
-// Simple prefetch helper for lazy components
-const prefetchRoute = (path) => {
-  // Mapping paths to their lazy imports (simplified as we can't easily access the lazy instances here)
-  // But we can trigger a hover-based prefetch by just doing a dynamic import if we knew the paths.
-  // In Vite/React, just hovering over a Link doesn't automatically prefetch the chunk unless configured.
-  // We can manually trigger it if we had a registry, but standard practice is to let the user's intent
-  // (hover/focus) trigger the chunk load.
-  const routeMap = {
-    '/overview': () => import('../pages/Overview/Overview'),
-    '/transactions': () => import('../pages/Transactions/Transactions'),
-    '/analytics': () => import('../pages/Analytics/Analytics'),
-    '/import': () => import('../pages/Import/Import'),
-    '/settings': () => import('../pages/Settings/Settings'),
-  };
+const routePrefetchers = {
+  '/overview': () => import('../pages/Overview/Overview'),
+  '/transactions': () => import('../pages/Transactions/Transactions'),
+  '/analytics': () => import('../pages/Analytics/Analytics'),
+  '/import': () => import('../pages/Import/Import'),
+  '/settings': () => import('../pages/Settings/Settings')
+};
+const prefetchedRoutes = new Set();
 
-  if (routeMap[path]) {
-    routeMap[path]().catch(() => {});
+const prefetchRoute = (path) => {
+  const prefetch = routePrefetchers[path];
+  if (prefetch && !prefetchedRoutes.has(path)) {
+    prefetchedRoutes.add(path);
+    prefetch().catch((error) => {
+      prefetchedRoutes.delete(path);
+      console.error(`Could not prefetch route ${path}:`, error);
+    });
   }
 };
 
-const Navbar = () => {
+const Navbar = ({ user: sessionUser }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const profileRef = useRef(null);
@@ -41,6 +41,7 @@ const Navbar = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [user, setUser] = useState(() => {
+    if (sessionUser) return sessionUser;
     try { return JSON.parse(localStorage.getItem('finset-user') || '{}'); } catch { return {}; }
   });
   const month = useSelectedMonth();
@@ -64,6 +65,10 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
+    if (sessionUser) setUser(sessionUser);
+  }, [sessionUser]);
+
+  useEffect(() => {
     const syncTheme = () => setTheme(localStorage.getItem('finset-theme') || 'light');
     window.addEventListener('finset:theme-change', syncTheme);
     return () => window.removeEventListener('finset:theme-change', syncTheme);
@@ -85,19 +90,6 @@ const Navbar = () => {
     };
   }, [profileOpen]);
 
-  // Idle prefetch
-  useEffect(() => {
-    const idleCallback = window.requestIdleCallback || ((cb) => setTimeout(cb, 1000));
-    const handle = idleCallback(() => {
-      items.forEach(item => prefetchRoute(item.path));
-      prefetchRoute('/settings');
-    });
-    return () => {
-      if (window.cancelIdleCallback) window.cancelIdleCallback(handle);
-      else clearTimeout(handle);
-    };
-  }, []);
-
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
@@ -112,8 +104,12 @@ const Navbar = () => {
     navigate(`/transactions?q=${encodeURIComponent(query.trim())}`);
   };
 
-  const logout = () => {
-    api('/auth/logout', { method: 'POST' }).catch((error) => console.error('Sign-out request failed:', error));
+  const logout = async () => {
+    try {
+      await api('/auth/logout', { method: 'POST' });
+    } catch (error) {
+      console.error('Sign-out request failed:', error);
+    }
     localStorage.removeItem('finset-user');
     navigate('/login', { replace: true });
   };

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, WalletCards } from 'lucide-react';
 import { login } from '../../services/api';
 import styles from './Login.module.css';
@@ -10,6 +10,7 @@ const Login = () => {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,7 +24,7 @@ const Login = () => {
     try {
       const response = await login(username, password);
       localStorage.setItem('finset-user', JSON.stringify(response.user));
-      navigate('/overview');
+      navigate(location.state?.from?.pathname || '/overview', { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed. Please try again.');
     }

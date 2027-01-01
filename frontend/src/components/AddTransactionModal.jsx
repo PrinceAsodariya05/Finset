@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { addTransaction } from '../services/api';
 import { expenseCategories, incomeCategories } from '../constants/transactionCategories';
+import { useToast } from '../context/ToastContext';
 import styles from './AddTransactionModal.module.css';
 
 const today = () => {
@@ -22,6 +23,7 @@ const AddTransactionModal = ({ onClose, onSaved, initialType = 'expense' }) => {
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const { showToast } = useToast();
 
   const setField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
@@ -47,8 +49,14 @@ const AddTransactionModal = ({ onClose, onSaved, initialType = 'expense' }) => {
         type,
         bucket: type === 'income' ? 'Income' : form.bucket
       });
-      onSaved();
       onClose();
+      if (onSaved) {
+        try {
+          await onSaved();
+        } catch (refreshError) {
+          showToast(`Transaction saved, but the list could not refresh: ${refreshError.message}`, 'error');
+        }
+      }
     } catch (requestError) {
       setError(requestError.message || 'Could not save this transaction.');
     } finally {

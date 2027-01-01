@@ -1,17 +1,19 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
 const requestQueue = new Map();
 
 const api = async (endpoint, options = {}) => {
   const { headers, body, ...rest } = options;
   const url = `${API_URL}${endpoint}`;
+  const method = (rest.method || 'GET').toUpperCase();
+  const deduplicate = method === 'GET';
 
   const defaultHeaders = body instanceof FormData
     ? { ...headers }
     : { 'Content-Type': 'application/json', ...headers };
 
-  const requestKey = `${endpoint}:${body ? JSON.stringify(body) : 'no-body'}`;
-  const existing = requestQueue.get(requestKey);
+  const requestKey = `${method}:${url}`;
+  const existing = deduplicate ? requestQueue.get(requestKey) : null;
 
   if (existing) {
     return existing;
@@ -41,11 +43,11 @@ const api = async (endpoint, options = {}) => {
       console.error(`API Fetch Error [${endpoint}]:`, error);
       throw error;
     } finally {
-      requestQueue.delete(requestKey);
+      if (deduplicate) requestQueue.delete(requestKey);
     }
   })();
 
-  requestQueue.set(requestKey, promise);
+  if (deduplicate) requestQueue.set(requestKey, promise);
   return promise;
 };
 
@@ -53,7 +55,11 @@ const clearRequestQueue = () => {
   requestQueue.clear();
 };
 
-const selectedMonth = () => localStorage.getItem('finset-month') || new Date().toISOString().slice(0, 7);
+const selectedMonth = () => {
+  const now = new Date();
+  const localMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return localStorage.getItem('finset-month') || localMonth;
+};
 export const fetchSafeToSpend = (month = selectedMonth()) => api(`/transactions/safe-to-spend?month=${month}`);
 export const fetchMonthComparison = (month = selectedMonth()) => api(`/transactions/compare-month?month=${month}`);
 export const fetchTransactions = (params = {}) => {
